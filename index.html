@@ -188,16 +188,15 @@
 
     <script>
 let videoList = [
-"https://drive.google.com/file/d/1chUcd7N7chetX7asx4CQa7XamkkxhvPO/preview",
-"https://drive.google.com/file/d/11nR34-etZm3QDIOFK5Id9re-PMxLHYJA/preview",
-"https://drive.google.com/file/d/1WIQEj-vhcmv2LxxC9sl_qj5oIY1JJNGb/preview",
-"https://drive.google.com/file/d/1fQHyYsnuteTZnD3Ks1EQd18-nY_ONBlk/preview",
-"https://drive.google.com/file/d/13YBo-7-5m1ZgP9bKgGKS3m9Ux9FTThKc/preview",
-"https://drive.google.com/file/d/1IE37VlZh1OEkRtqw21hHh49KXKMAA5_j/preview",
-"https://drive.google.com/file/d/1YzBFFs58ild3qC0JYfdTLRxlUcdiou0q/preview",
-"https://drive.google.com/file/d/1vqpNCdou0w8gvXMjKjP30d0gBFl95oE5/preview"
+"https://drive.google.com/uc?id=1chUcd7N7chetX7asx4CQa7XamkkxhvPO",
+"https://drive.google.com/uc?id=11nR34-etZm3QDIOFK5Id9re-PMxLHYJA",
+"https://drive.google.com/uc?id=1WIQEj-vhcmv2LxxC9sl_qj5oIY1JJNGb",
+"https://drive.google.com/uc?id=1fQHyYsnuteTZnD3Ks1EQd18-nY_ONBlk",
+"https://drive.google.com/uc?id=13YBo-7-5m1ZgP9bKgGKS3m9Ux9FTThKc",
+"https://drive.google.com/uc?id=1IE37VlZh1OEkRtqw21hHh49KXKMAA5_j",
+"https://drive.google.com/uc?id=1YzBFFs58ild3qC0JYfdTLRxlUcdiou0q",
+"https://drive.google.com/uc?id=1vqpNCdou0w8gvXMjKjP30d0gBFl95oE5"
 ];
-
 
 let photoList = [
 "https://lh3.googleusercontent.com/u/0/d/1ug6f7A2A4Idpd6lDgpatjqldh3-JSRFh",
@@ -267,10 +266,11 @@ let photoList = [
         s.className = 'content-card';
         
         s.innerHTML = `
-            <video src="${f}" loop playsinline muted 
-                onplay="this.parentElement.classList.add('is-playing')" 
-                onpause="this.parentElement.classList.remove('is-playing')">
-            </video>
+                <video loop playsinline muted type="video/mp4"
+        onplay="this.parentElement.classList.add('is-playing')" 
+        onpause="this.parentElement.classList.remove('is-playing')">
+        <source src="${f}" type="video/mp4">
+    </video>
             <div class="progress-area">
                 <div class="progress-bar-bg"><div class="progress-bar-fill"></div></div>
             </div>

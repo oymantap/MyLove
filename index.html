@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lokal Tok Pro - Rycl</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+ <style>
+ 
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { 
+        background-color: #000; 
+        font-family: 'Inter', 'Segoe UI', Roboto, sans-serif; 
+        overflow: hidden; 
+        color: #fff; 
+        user-select: none;
+    }
+
+
+    .nav-indicator {
+        position: fixed; top: 0; width: 100%; height: 70px;
+        display: flex; justify-content: center; align-items: flex-end; gap: 30px;
+        z-index: 100; padding-bottom: 15px;
+        background: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, transparent 100%);
+    }
+    
+    .nav-btn { 
+        opacity: 0.6; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+        cursor: pointer; font-weight: 700; font-size: 17px; letter-spacing: 0.5px;
+        position: relative; padding: 5px 0;
+    }
+    
+    .nav-btn.active { opacity: 1; color: #fff; }
+    .nav-btn.active::after {
+        content: ''; position: absolute; bottom: -2px; left: 50%;
+        transform: translateX(-50%); width: 20px; height: 3px;
+        background: #fe2c55; border-radius: 2px;
+    }
+
+    .page-panel { display: none; width: 100vw; height: 100vh; position: relative; }
+    .page-panel.active { display: block; animation: fadeIn 0.4s ease; }
+
+    .vertical-container { 
+        height: 100vh; overflow-y: scroll; 
+        scroll-snap-type: y mandatory; scrollbar-width: none; 
+    }
+    .vertical-container::-webkit-scrollbar { display: none; }
+
+
+    .content-card {
+        position: relative; height: 100vh; width: 100vw;
+        scroll-snap-align: start; scroll-snap-stop: always;
+        display: flex; align-items: center; justify-content: center; background: #000;
+    }
+
+    video, .photo-img { 
+        width: 100%; height: 100%; 
+        object-fit: contain; pointer-events: none;
+        image-rendering: -webkit-optimize-contrast; /* Bikin foto tajam */
+        transform: translateZ(0); /* Hardware acceleration */
+    }
+
+
+    .progress-area {
+        position: absolute; bottom: 25px; left: 0; width: 100%; height: 40px;
+        z-index: 50; cursor: pointer; display: flex; align-items: center;
+    }
+    .progress-bar-bg { 
+        width: 92%; height: 3px; background: rgba(255,255,255,0.2); 
+        margin: 0 auto; border-radius: 4px; position: relative;
+        transition: height 0.2s;
+    }
+    .progress-area:active .progress-bar-bg { height: 6px; }
+    .progress-bar-fill { 
+        width: 0%; height: 100%; background: #fe2c55; 
+        border-radius: 4px; box-shadow: 0 0 10px rgba(254, 44, 85, 0.5);
+    }
+
+    /* Center Icons */
+    .play-icon {
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        font-size: 70px; color: rgba(255, 255, 255, 0.4);
+        z-index: 5; pointer-events: none; transition: all 0.3s;
+    }
+    .is-playing .play-icon { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
+
+    /* Badge & Info - Cleaner look */
+    .speed-badge {
+        position: fixed; top: 90px; left: 50%; transform: translateX(-50%);
+        background: rgba(254, 44, 85, 0.8); backdrop-filter: blur(5px);
+        padding: 6px 16px; border-radius: 20px; font-weight: 600;
+        font-size: 13px; display: none; z-index: 200; box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+
+    .item-info {
+        position: absolute; bottom: 75px; left: 15px; right: 15px;
+        z-index: 10; pointer-events: none;
+    }
+    .item-info span {
+        background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(8px);
+        padding: 6px 12px; border-radius: 6px; font-size: 12px;
+        border: 1px solid rgba(255,255,255,0.1); display: inline-block;
+    }
+
+    /* Menu Modern (Glassmorphism) */
+    #menuOverlay { 
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+        background: rgba(0,0,0,0.4); backdrop-filter: blur(4px);
+        display: none; z-index: 9998; 
+    }
+    #bottomMenu { 
+        position: fixed; bottom: -100%; left: 0; width: 100%; 
+        background: rgba(28, 28, 30, 0.95); backdrop-filter: blur(20px);
+        border-radius: 24px 24px 0 0; padding: 30px 20px; 
+        transition: bottom 0.4s cubic-bezier(0.16, 1, 0.3, 1); 
+        z-index: 9999; border-top: 1px solid rgba(255,255,255,0.1);
+    }
+    #bottomMenu.active { bottom: 0; }
+    
+    .menu-row {
+        display: flex; justify-content: space-between; align-items: center;
+        margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    
+    .speed-btn-group { display: flex; gap: 10px; margin-bottom: 25px; }
+    .speed-btn { 
+        flex: 1; padding: 14px; background: rgba(255,255,255,0.08); 
+        color: #fff; border: none; border-radius: 12px; font-weight: 600;
+        transition: 0.2s;
+    }
+    .speed-btn.active { background: #fe2c55; box-shadow: 0 4px 12px rgba(254, 44, 85, 0.3); }
+
+    .shuffle-btn {
+        width: 100%; padding: 16px; background: #fff; color: #000; 
+        border: none; border-radius: 14px; font-weight: 800; font-size: 15px;
+        transition: transform 0.1s;
+    }
+    .shuffle-btn:active { transform: scale(0.98); }
+
+    /* Animations */
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    
+    .heart-pop {
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        font-size: 110px; color: #fe2c55; z-index: 100; pointer-events: none;
+        filter: drop-shadow(0 0 15px rgba(254, 44, 85, 0.6));
+        animation: popHeart 0.7s cubic-bezier(0.17, 0.89, 0.32, 1.2) forwards;
+    }
+    @keyframes popHeart {
+        0% { transform: translate(-50%, -50%) scale(0) rotate(-20deg); opacity: 0; }
+        50% { transform: translate(-50%, -50%) scale(1.3) rotate(10deg); opacity: 1; }
+        100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 0; }
+    }
+</style>
+</head>
+<body>
+
+    <div class="nav-indicator">
+        <div id="btnVideo" class="nav-btn active" onclick="switchPage('video')">VIDEO</div>
+        <div id="btnPhoto" class="nav-btn" onclick="switchPage('photo')">FOTO</div>
+    </div>
+
+    <div id="panelVideo" class="page-panel active">
+        <div id="videoContainer" class="vertical-container"></div>
+    </div>
+
+    <div id="panelPhoto" class="page-panel">
+        <div id="photoContainer" class="vertical-container"></div>
+    </div>
+
+    <div class="speed-badge" id="speedBadge"><i class="fa-solid fa-forward"></i> 1.5x Speed Up</div>
+
+    <div id="menuOverlay" onclick="closeMenu()"></div>
+    <div id="bottomMenu">
+        <div style="display:flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #333;" onclick="toggleMute()">
+            <span><i class="fa-solid fa-volume-high"></i> Suara Video</span>
+            <span id="muteText" style="color:#fe2c55">Mati</span>
+        </div>
+        <div style="margin: 20px 0; display:flex;">
+            <button class="speed-btn" onclick="setSpeed(0.5, this)">0.5x</button>
+            <button class="speed-btn active" onclick="setSpeed(1, this)">1x</button>
+            <button class="speed-btn" onclick="setSpeed(2, this)">2x</button>
+        </div>
+        <button style="width:100%; padding:15px; background:#444; color:white; border:none; border-radius:10px; font-weight:bold;" onclick="shuffle()">
+            <i class="fa-solid fa-shuffle"></i> Acak Konten
+        </button>
+    </div>
+
+    <script>
+let videoList = [
+"https://drive.google.com/file/d/1chUcd7N7chetX7asx4CQa7XamkkxhvPO/preview",
+"https://drive.google.com/file/d/11nR34-etZm3QDIOFK5Id9re-PMxLHYJA/preview",
+"https://drive.google.com/file/d/1WIQEj-vhcmv2LxxC9sl_qj5oIY1JJNGb/preview",
+"https://drive.google.com/file/d/1fQHyYsnuteTZnD3Ks1EQd18-nY_ONBlk/preview",
+"https://drive.google.com/file/d/13YBo-7-5m1ZgP9bKgGKS3m9Ux9FTThKc/preview",
+"https://drive.google.com/file/d/1IE37VlZh1OEkRtqw21hHh49KXKMAA5_j/preview",
+"https://drive.google.com/file/d/1YzBFFs58ild3qC0JYfdTLRxlUcdiou0q/preview",
+"https://drive.google.com/file/d/1vqpNCdou0w8gvXMjKjP30d0gBFl95oE5/preview"
+];
+
+
+let photoList = [
+"https://lh3.googleusercontent.com/u/0/d/1ug6f7A2A4Idpd6lDgpatjqldh3-JSRFh",
+"https://lh3.googleusercontent.com/u/0/d/18TBWpcyGyHM7IqDTN4grL4ZhmF9SKSUb",
+"https://lh3.googleusercontent.com/u/0/d/1kRsqPixUGOFXKWz8IFe51S6BB4VD8061",
+"https://lh3.googleusercontent.com/u/0/d/1YCe48_CxSRiaYKCZftpcAHzVcVi_q3SL",
+"https://lh3.googleusercontent.com/u/0/d/1cClVd7vxhGdNvPwVKbGNNRsoN-Ll0s-o",
+"https://lh3.googleusercontent.com/u/0/d/1Eh-XuG6ZXY7UfWs0DesvNFq1YCxkqmXR",
+"https://lh3.googleusercontent.com/u/0/d/1Q5k4YioVJvma2s4rbbKjAcpbthJ5NYgn",
+"https://lh3.googleusercontent.com/u/0/d/11U0EcyLVph3AZPtLrJ4eDvS8PvFQK9jm",
+"https://lh3.googleusercontent.com/u/0/d/19AQo7r0XgNY4J2O_Jxx4v90Zs0mBNrij",
+"https://lh3.googleusercontent.com/u/0/d/1P-VHrYyfZzUa0NLQgJ5zur_nI_r8ZyWE",
+"https://lh3.googleusercontent.com/u/0/d/16f14qzZowdf1UN3xNmRh1fHE0ZYlhoRE",
+"https://lh3.googleusercontent.com/u/0/d/15m49vr8qOthD-bq8PzTEwjOYJN3Qfy2d",
+"https://lh3.googleusercontent.com/u/0/d/1-cMCKHDzcZCN1q9ixf9npUjujaXDn4uJ",
+"https://lh3.googleusercontent.com/u/0/d/1zO-qUnL2JSfacmDef0msG2ezFbb7KWQC",
+"https://lh3.googleusercontent.com/u/0/d/1FCkX_TCEkkVPTtRxuUPM_EqVbtKkklGM",
+"https://lh3.googleusercontent.com/u/0/d/1j6tGPnrz576bTbvqSug4VFxEG986ZdgX",
+"https://lh3.googleusercontent.com/u/0/d/1gqmUTyame2M53WrstqULMQ3RJhwHsjh1",
+"https://lh3.googleusercontent.com/u/0/d/1PptceI9YCGGlcakh1kL4bwFrU1FdsEWE",
+"https://lh3.googleusercontent.com/u/0/d/1i8XQef0IXKmIHhcWsQ7RJxcm6bhFTWV2",
+"https://lh3.googleusercontent.com/u/0/d/1XVerTUVE9SlOeyz_PFJJZnrL1cCcyGEw",
+"https://lh3.googleusercontent.com/u/0/d/1WQYm89qzuJ-L0UeERNMW7KjZTtyeubRf",
+"https://lh3.googleusercontent.com/u/0/d/1Eg3O_H2dW8zVTY2KFkWKdhM5k7y0i6lJ",
+"https://lh3.googleusercontent.com/u/0/d/1C4mHMoiVZyOjJYWZxJKcfh0vovJ2aTVE",
+"https://lh3.googleusercontent.com/u/0/d/1dCXsLEHzwFuwz8OTlSV_prlcY8usdhD-",
+"https://lh3.googleusercontent.com/u/0/d/1ze3MsG7op4956vGCEYr5I_hF2mJQ7Z-9",
+"https://lh3.googleusercontent.com/u/0/d/1O9jxfi8lUKv6mq_g0Fuy9VWqsv49H442",
+"https://lh3.googleusercontent.com/u/0/d/1AjfPTsdGdmpaPEAEXXcd1HuXFkyUzrfV",
+"https://lh3.googleusercontent.com/u/0/d/1B4yWYPiA57IelzwaCBXJP5bKentEVDcI",
+"https://lh3.googleusercontent.com/u/0/d/1xMtE5KrebF0vnaEUQkrIcy0_0SfBjNaS",
+"https://lh3.googleusercontent.com/u/0/d/1-kDuTjhXvyyOGAD8cZ98uedXIFhNaX4R",
+"https://lh3.googleusercontent.com/u/0/d/1LvQVd9bq-knnI1biKn4AbZ-6Gx2Emtc8",
+"https://lh3.googleusercontent.com/u/0/d/1e5MC8jGRJW-i4pGFkCEhM9NRmFV1Dip-",
+"https://lh3.googleusercontent.com/u/0/d/1E0WoJERGoGfdW-r2b6lv2hzKeuUgE6EY",
+"https://lh3.googleusercontent.com/u/0/d/1qvPKhZ4qFzSxFsQPf3h1fggGKnIM02Ay",
+"https://lh3.googleusercontent.com/u/0/d/1qQHnmxE9k6KDC5EbeRytlU0QZAlgroDP",
+"https://lh3.googleusercontent.com/u/0/d/1J7MotTvJg03DKKJcqcKR3BMQtWbXdzKu",
+"https://lh3.googleusercontent.com/u/0/d/1ZLIudi32ggAo3FrLc6iR1FkA0AeG7X3B",
+"https://lh3.googleusercontent.com/u/0/d/1Kyzmn5FLqA3LHXSGOGlzW9lh8eRwWJco",
+"https://lh3.googleusercontent.com/u/0/d/1pLRjATS75nagdqbwGqsUa77VcHtclOMH"
+];
+
+
+        let isMuted = true, curSpeed = 1, isMenuOpen = false, pressTimer;
+
+        function switchPage(type) {
+            document.querySelectorAll('.page-panel, .nav-btn').forEach(el => el.classList.remove('active'));
+            if(type === 'video') {
+                document.getElementById('panelVideo').classList.add('active');
+                document.getElementById('btnVideo').classList.add('active');
+            } else {
+                document.getElementById('panelPhoto').classList.add('active');
+                document.getElementById('btnPhoto').classList.add('active');
+                document.querySelectorAll('video').forEach(v => v.pause());
+            }
+        }
+
+ function render() {
+    const vC = document.getElementById('videoContainer');
+    const pC = document.getElementById('photoContainer');
+    vC.innerHTML = ""; pC.innerHTML = "";
+
+    // Render Video
+    videoList.forEach((f, index) => {
+        const s = document.createElement('section');
+        s.className = 'content-card';
+        
+        s.innerHTML = `
+            <video src="${f}" loop playsinline muted 
+                onplay="this.parentElement.classList.add('is-playing')" 
+                onpause="this.parentElement.classList.remove('is-playing')">
+            </video>
+            <div class="progress-area">
+                <div class="progress-bar-bg"><div class="progress-bar-fill"></div></div>
+            </div>
+            <i class="fa-solid fa-play play-icon"></i>
+            <div class="item-info"><i class="fa-solid fa-video"></i> Video ${index + 1}</div>`;
+
+        const v = s.querySelector('video');
+        const pArea = s.querySelector('.progress-area');
+        const pFill = s.querySelector('.progress-bar-fill');
+
+        v.ontimeupdate = () => {
+            if (v.duration) {
+                const pct = (v.currentTime / v.duration) * 100;
+                pFill.style.width = pct + "%";
+            }
+        };
+
+        // Logika Seek Bar, Hold Speed, dsb (tetap sama seperti punya kamu)
+                // Seek Bar Logic
+                const handleSeek = (e) => {
+                    e.preventDefault(); e.stopPropagation();
+                    const rect = pArea.querySelector('.progress-bar-bg').getBoundingClientRect();
+                    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                    let pos = (clientX - rect.left) / rect.width;
+                    pos = Math.max(0, Math.min(1, pos));
+                    v.currentTime = pos * v.duration;
+                };
+                pArea.addEventListener('mousedown', handleSeek);
+                pArea.addEventListener('touchstart', handleSeek);
+
+                // Hold Speed & Menu
+                s.addEventListener('touchstart', (e) => {
+                    if(isMenuOpen || e.target.closest('.progress-area')) return;
+                    const rect = s.getBoundingClientRect();
+                    const x = e.touches[0].clientX - rect.left;
+                    const w = rect.width;
+                    pressTimer = setTimeout(() => {
+                        if (x < w * 0.25 || x > w * 0.75) {
+                            v.playbackRate = 1.5;
+                            document.getElementById('speedBadge').style.display = 'block';
+                        } else { openMenu(); }
+                    }, 500);
+                }, {passive: true});
+
+                s.addEventListener('touchend', () => {
+                    clearTimeout(pressTimer);
+                    v.playbackRate = curSpeed;
+                    document.getElementById('speedBadge').style.display = 'none';
+                });
+
+                // Single Click: Pause/Play
+                s.onclick = (e) => {
+                    if(e.target.closest('.progress-area')) return;
+                    if(isMenuOpen) closeMenu(); 
+                    else v.paused ? v.play() : v.pause();
+                };
+
+                // Double Click: Like
+                s.ondblclick = () => {
+                    const heart = document.createElement('i');
+                    heart.className = 'fa-solid fa-heart heart-pop';
+                    s.appendChild(heart);
+                    setTimeout(() => heart.remove(), 600);
+                };
+
+                vC.appendChild(s);
+            });
+
+    // Render Foto
+    photoList.forEach((f, index) => {
+        const s = document.createElement('section');
+        s.className = 'content-card';
+        // Pakai loading="lazy" supaya hemat kuota & gak lemot
+        s.innerHTML = `
+            <img src="${f}" class="photo-img" loading="lazy">
+            <div class="item-info"><i class="fa-solid fa-image"></i> Foto ${index + 1}</div>`;
+        pC.appendChild(s);
+    });
+
+    if (typeof initObs === 'function') initObs();
+}
+
+
+        function openMenu() { isMenuOpen = true; document.getElementById('menuOverlay').style.display='block'; document.getElementById('bottomMenu').classList.add('active'); }
+        function closeMenu() { isMenuOpen = false; document.getElementById('bottomMenu').classList.remove('active'); setTimeout(()=>document.getElementById('menuOverlay').style.display='none', 300); }
+        
+        function toggleMute() {
+            isMuted = !isMuted;
+            document.querySelectorAll('video').forEach(v => v.muted = isMuted);
+            document.getElementById('muteText').innerHTML = isMuted ? "Mati" : '<span style="color:#2cfe55">Nyala</span>';
+            closeMenu();
+        }
+
+        function setSpeed(s, b) {
+            curSpeed = s;
+            document.querySelectorAll('.speed-btn').forEach(btn => btn.classList.remove('active'));
+            b.classList.add('active');
+            document.querySelectorAll('video').forEach(v => v.playbackRate = s);
+            closeMenu();
+        }
+
+        function shuffle() { 
+            videoList.sort(()=>Math.random()-0.5); 
+            photoList.sort(()=>Math.random()-0.5); 
+            render(); 
+            closeMenu(); 
+        }
+
+function initObs() {
+    const obs = new IntersectionObserver((es) => {
+        es.forEach(e => {
+            // Pastikan kita ada di panel video
+            const isVideoPage = document.getElementById('panelVideo').classList.contains('active');
+            if(e.isIntersecting && isVideoPage) {
+                // Tambahkan delay kecil atau biarkan play() menghandle
+                e.target.play().catch(() => {
+                    // Jika gagal play (karena kebijakan browser), biarkan tetap pause
+                });
+            } else { 
+                e.target.pause(); 
+            }
+        });
+    }, {threshold: 0.6});
+    document.querySelectorAll('video').forEach(v => obs.observe(v));
+}
+
+        // Jalankan Shuffle saat awal buka
+        shuffle();
+    </script>
+</body>
+</html>
